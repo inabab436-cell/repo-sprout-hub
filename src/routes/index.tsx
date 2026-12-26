@@ -1,9 +1,11 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, LogIn, MessageCircle, UserRound } from "lucide-react";
+import { AgeConfirm } from "@/components/AgeConfirm";
 import { Monogram } from "@/components/Monogram";
 import { LangToggle, Screen, Wordmark, iconButton, quietButton } from "@/components/Screen";
 import { getArtist } from "@/lib/artists";
-import { useFanly } from "@/lib/fanly-store";
+import { confirmAge, useFanly } from "@/lib/fanly-store";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -26,7 +28,10 @@ export const Route = createFileRoute("/")({
 /** The portraits the home screen leads with. */
 const HERO_IDS = ["nancy", "elissa", "sherine"] as const;
 function Index() {
-  const { chats, authReady, account } = useFanly();
+  const { chats, authReady, account, ready, ageOk } = useFanly();
+  const navigate = useNavigate();
+  const [asking, setAsking] = useState(false);
+  const unread = chats.reduce((sum, c) => (c.blocked ? sum : sum + c.unread), 0);
   const { t } = useT();
   const hasChats = chats.some((c) => !c.blocked);
   const saved = account === "saved";
@@ -45,6 +50,14 @@ function Index() {
             >
               <MessageCircle aria-hidden="true" className="size-4" strokeWidth={1.75} />
               {t.chats}
+              {unread > 0 ? (
+                <span
+                  aria-label={t.newMessages(unread)}
+                  className="inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-primary px-1 text-[0.625rem] font-bold leading-none tabular-nums text-primary-foreground"
+                >
+                  {unread > 99 ? "99+" : unread}
+                </span>
+              ) : null}
             </Link>
           ) : null}
           {account === "saved" ? (
@@ -94,6 +107,12 @@ function Index() {
       <div className="pb-4">
         <Link
           to="/pick"
+          onClick={(e) => {
+            // First visit on this device: confirm the 18+ rule before starting.
+            if (!ready || ageOk) return;
+            e.preventDefault();
+            setAsking(true);
+          }}
           className="relative inline-flex h-15 w-full items-center justify-center gap-2.5 rounded-2xl bg-bubble px-6 text-[1.0625rem] font-bold text-primary-foreground shadow-glow transition active:scale-[0.98]"
         >
           {saved ? null : (
@@ -115,6 +134,16 @@ function Index() {
           {t.signInYours}
         </Link>
       </div>
+
+      <AgeConfirm
+        open={asking}
+        onCancel={() => setAsking(false)}
+        onConfirm={() => {
+          confirmAge();
+          setAsking(false);
+          void navigate({ to: "/pick" });
+        }}
+      />
     </Screen>
   );
 }

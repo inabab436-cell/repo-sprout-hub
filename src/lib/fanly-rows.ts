@@ -1,5 +1,6 @@
 // Shapes shared by the browser and the server for chat data and chat requests.
 import { z } from "zod";
+import { cleanNickname, nicknameOk } from "./nickname";
 
 export const chatRowSchema = z.object({
   chat_id: z.string(),
@@ -14,6 +15,9 @@ export const chatRowSchema = z.object({
   // Absent until the owner's database has the edit/delete/read update.
   last_deleted: z.boolean().nullable().optional(),
   peer_read_at: z.string().nullable().optional(),
+  // Absent until the owner's database has the new-message count and nickname update.
+  unread: z.number().nullable().optional(),
+  peer_nickname: z.string().nullable().optional(),
 });
 export type ChatRow = z.infer<typeof chatRowSchema>;
 
@@ -34,6 +38,13 @@ export const chatIdInput = z.object({ chatId: z.uuid() });
 export const sendInput = z.object({ chatId: z.uuid(), body: z.string().trim().min(1).max(2000) });
 export const editInput = z.object({ messageId: z.uuid(), body: z.string().trim().min(1).max(2000) });
 export const deleteInput = z.object({ messageId: z.uuid(), everyone: z.boolean() });
+export const nicknameInput = z.object({
+  name: z
+    .string()
+    .max(80)
+    .transform(cleanNickname)
+    .refine(nicknameOk),
+});
 export const matchInput = z.object({
   artistIds: z.array(z.string().regex(/^[a-z]{2,24}$/)).min(1).max(4),
 });

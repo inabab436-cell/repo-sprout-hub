@@ -50,8 +50,19 @@ set local role service_role;
 
 -- Read ticks: single until the other fan opens the chat, then double.
 select pg_temp.check((select peer_read_at from public.fanly_my_chats(:a)) is null, 'unread until the other fan opens the chat');
+select pg_temp.check((select unread from public.fanly_my_chats(:b)) = 1, 'the receiver has one new message');
+select pg_temp.check((select unread from public.fanly_my_chats(:a)) = 0, 'my own message is not new to me');
 select pg_temp.check(public.fanly_mark_read(:b, (select v from t where k='chat')::uuid) is not null, 'the reader marks the chat read');
 select pg_temp.check((select peer_read_at >= last_at from public.fanly_my_chats(:a)), 'the sender sees the message was read');
+select pg_temp.check((select unread from public.fanly_my_chats(:b)) = 0, 'opening the chat clears the new-message count');
+select pg_temp.check((select peer_nickname from public.fanly_my_chats(:b)) is null, 'no nickname until the fan sets one');
+select pg_temp.check(public.fanly_set_nickname(:a, '  Nour   Star ') = 'Nour Star', 'nickname is tidied and saved');
+select pg_temp.check((select peer_nickname from public.fanly_my_chats(:b)) = 'Nour Star', 'the other fan sees the nickname');
+select pg_temp.check(public.fanly_my_nickname(:a) = 'Nour Star', 'the fan reads their own nickname');
+select pg_temp.expect_fail($q$select public.fanly_set_nickname('00000000-0000-0000-0000-00000000000a', 'x')$q$, 'invalid_nickname');
+select pg_temp.expect_fail($q$select public.fanly_set_nickname('00000000-0000-0000-0000-00000000000a', 'abcdefghijklmnopqrstu')$q$, 'invalid_nickname');
+select pg_temp.check(public.fanly_set_nickname(:a, '   ') is null, 'an empty nickname is accepted');
+select pg_temp.check((select peer_nickname from public.fanly_my_chats(:b)) is null, 'an empty nickname removes it');
 select pg_temp.expect_fail($q$select public.fanly_mark_read('00000000-0000-0000-0000-00000000000c', (select v from t where k='chat')::uuid)$q$, 'forbidden');
 
 -- Typing is told to the other fan only, and never by a stranger.

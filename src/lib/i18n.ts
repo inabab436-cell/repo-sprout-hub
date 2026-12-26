@@ -11,6 +11,16 @@ const ar = {
 
   start: "ابدأ",
   chatNow: "دردش مع معجب الآن",
+  ageTitle: "تأكيد العمر",
+  ageText: "منصة Fanly مخصصة للأشخاص الذين تبلغ أعمارهم 18 عامًا أو أكثر. باستخدامك للمنصة، فإنك تقر بأنك تستوفي هذا الشرط.",
+  ageContinue: "متابعة",
+  newMessages: (n: number) => `${n} رسائل جديدة`,
+  nickname: "الاسم المستعار",
+  nicknameHint: "يظهر للمعجبين بدل الرقم. من حرفين إلى 20 حرفًا، واتركه فارغًا للعودة إلى الرقم.",
+  nicknamePlaceholder: "مثال: نجمة الليل",
+  nicknameSave: "حفظ",
+  nicknameSaved: "تم حفظ الاسم",
+  nicknameInvalid: "الاسم يجب أن يكون من حرفين إلى 20 حرفًا.",
   noSignup: "بدون تسجيل",
   signInYours: "تسجيل دخول لحسابك",
   chats: "الدردشات",
@@ -181,6 +191,16 @@ const en: Strings = {
 
   start: "Start",
   chatNow: "Chat with a fan now",
+  ageTitle: "Confirm your age",
+  ageText: "Fanly is for people aged 18 or older. By using the platform, you confirm that you meet this requirement.",
+  ageContinue: "Continue",
+  newMessages: (n) => `${n} new messages`,
+  nickname: "Nickname",
+  nicknameHint: "Shown to other fans instead of the number. 2 to 20 characters; leave it empty to go back to the number.",
+  nicknamePlaceholder: "e.g. Night Star",
+  nicknameSave: "Save",
+  nicknameSaved: "Name saved",
+  nicknameInvalid: "The name must be 2 to 20 characters.",
   noSignup: "No sign-up",
   signInYours: "Sign in to your account",
   chats: "Chats",
@@ -397,6 +417,11 @@ export function useT(): { lang: Lang; t: Strings } {
 
 export function artistName(artist: Artist, l: Lang): string {
   return l === "en" ? artist.nameEn : artist.name;
+}
+
+/** How another fan is named: the nickname they chose, else their number. */
+export function fanName(fan: { alias: string; nickname: string | null }, t: Strings): string {
+  return fan.nickname ?? fanAlias(fan.alias, t);
 }
 
 /** Other fans are stored as a numbered alias; show it in the current language. */

@@ -21,7 +21,7 @@ import {
   useFanly,
   type Message,
 } from "@/lib/fanly-store";
-import { artistName, fanAlias, useT } from "@/lib/i18n";
+import { artistName, fanName, useT } from "@/lib/i18n";
 import type { MessageAction } from "@/lib/message-rules";
 
 export const Route = createFileRoute("/chat/$chatId")({
@@ -114,7 +114,7 @@ function ChatScreen() {
     );
   }
 
-  const alias = fanAlias(chat.alias, t);
+  const alias = fanName(chat, t);
   const name = artistName(artist, lang);
 
   function submit(e: FormEvent) {
