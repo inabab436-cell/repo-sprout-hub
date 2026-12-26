@@ -1,9 +1,11 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, LogIn, MessageCircle, UserRound } from "lucide-react";
+import { AgeConfirm } from "@/components/AgeConfirm";
 import { Monogram } from "@/components/Monogram";
 import { LangToggle, Screen, Wordmark, iconButton, quietButton } from "@/components/Screen";
 import { getArtist } from "@/lib/artists";
-import { useFanly } from "@/lib/fanly-store";
+import { confirmAge, useFanly } from "@/lib/fanly-store";
 import { useT } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
@@ -26,7 +28,9 @@ export const Route = createFileRoute("/")({
 /** The portraits the home screen leads with. */
 const HERO_IDS = ["nancy", "elissa", "sherine"] as const;
 function Index() {
-  const { chats, authReady, account } = useFanly();
+  const { chats, ready, ageConfirmed, authReady, account } = useFanly();
+  const navigate = useNavigate();
+  const [askAge, setAskAge] = useState(false);
   const { t } = useT();
   const hasChats = chats.some((c) => !c.blocked);
   const saved = account === "saved";
@@ -94,6 +98,12 @@ function Index() {
       <div className="pb-4">
         <Link
           to="/pick"
+          onClick={(event) => {
+            // First time only: confirm the fan is 18 or older before starting.
+            if (!ready || ageConfirmed) return;
+            event.preventDefault();
+            setAskAge(true);
+          }}
           className="relative inline-flex h-15 w-full items-center justify-center gap-2.5 rounded-2xl bg-bubble px-6 text-[1.0625rem] font-bold text-primary-foreground shadow-glow transition active:scale-[0.98]"
         >
           {saved ? null : (
@@ -115,6 +125,15 @@ function Index() {
           {t.signInYours}
         </Link>
       </div>
+      <AgeConfirm
+        open={askAge}
+        onCancel={() => setAskAge(false)}
+        onConfirm={() => {
+          confirmAge();
+          setAskAge(false);
+          void navigate({ to: "/pick" });
+        }}
+      />
     </Screen>
   );
 }

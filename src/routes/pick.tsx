@@ -1,9 +1,10 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Check } from "lucide-react";
+import { AgeConfirm } from "@/components/AgeConfirm";
 import { Monogram } from "@/components/Monogram";
 import { LangToggle, Screen, Wordmark, primaryButton } from "@/components/Screen";
 import { ARTISTS } from "@/lib/artists";
-import { toggleArtist, useFanly } from "@/lib/fanly-store";
+import { confirmAge, toggleArtist, useFanly } from "@/lib/fanly-store";
 import { artistName, useT } from "@/lib/i18n";
 import { MAX_ARTISTS } from "@/lib/selection";
 import { cn } from "@/lib/utils";
@@ -23,7 +24,8 @@ export const Route = createFileRoute("/pick")({
 });
 
 function Pick() {
-  const { favorite, extras } = useFanly();
+  const { favorite, extras, ready, ageConfirmed } = useFanly();
+  const navigate = useNavigate();
   const { lang, t } = useT();
   const count = favorite ? 1 + extras.length : 0;
   const full = count >= MAX_ARTISTS;
@@ -96,6 +98,14 @@ function Pick() {
           )}
         </div>
       </div>
+      {/* Reached without passing the home screen: the same one-time question. */}
+      <AgeConfirm
+        open={ready && !ageConfirmed}
+        onCancel={() => {
+          void navigate({ to: "/", replace: true });
+        }}
+        onConfirm={confirmAge}
+      />
     </Screen>
   );
 }
