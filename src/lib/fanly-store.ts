@@ -15,6 +15,7 @@ import {
   findMatchFn,
   markReadFn,
   myChatsFn,
+  peerSeenFn,
   pingFn,
   reportPeerFn,
   sendMessageFn,
@@ -28,6 +29,9 @@ import {
   type MessageRow,
 } from "./fanly-rows";
 import { forgetSession, getSupabase, keepSession } from "./supabase-browser";
+import { DEMO_CHAT_ID, buildDemoChat, demoMessage, isDemoChat, isDemoMessage } from "./demo-chat";
+import { strings } from "./i18n";
+import { isPreviewHost } from "./preview-host";
 
 export type Message = {
   id: string;
@@ -52,6 +56,8 @@ export type Chat = {
   last: { text: string; mine: boolean; at: number; deleted: boolean } | null;
   /** When the other fan last had this chat open: my messages up to then are read. */
   peerReadAt: number | null;
+  /** When the other fan was last in the app; null while unknown. */
+  peerSeenAt: number | null;
   /** The other fan is writing right now. */
   typing: boolean;
   /** Full history once the chat has been opened. */
@@ -136,6 +142,8 @@ function start() {
     }),
   };
 
+  state = { ...state, chats: previewDemo() };
+
   getSupabase()
     .then((sb) => {
       sb.auth.onAuthStateChange((_event, session) => {
@@ -162,7 +170,7 @@ function applySession(session: Session | null) {
     userId,
     account,
     email: session?.user.email ?? null,
-    ...(changed ? { chats: [], chatsLoaded: false } : {}),
+    ...(changed ? { chats: state.chats.filter((c) => isDemoChat(c.id)), chatsLoaded: false } : {}),
   });
   if (!changed) return;
   stopPings();
@@ -241,9 +249,7 @@ export async function loadChats(): Promise<void> {
   }
   if (state.userId !== userId) return;
   const previous = new Map(state.chats.map((c) => [c.id, c]));
-  set({
-    chatsLoaded: true,
-    chats: rows.map((row) => {
+  const mine = rows.map((row): Chat => {
       const old = previous.get(row.chat_id);
       return {
         id: row.chat_id,
@@ -262,12 +268,20 @@ export async function loadChats(): Promise<void> {
               }
             : null,
         peerReadAt: Math.max(old?.peerReadAt ?? 0, row.peer_read_at ? Date.parse(row.peer_read_at) : 0) || null,
+        peerSeenAt: old?.peerSeenAt ?? null,
         typing: old?.typing ?? false,
         messages: old?.messages ?? [],
         loaded: old?.loaded ?? false,
       };
-    }),
   });
+  set({ chatsLoaded: true, chats: [...mine, ...state.chats.filter((c) => isDemoChat(c.id))] });
+}
+
+/** The trial chat, shown in the owner's preview only and never on the published site. */
+function previewDemo(): Chat[] {
+  if (!isPreviewHost(window.location.hostname)) return [];
+  const t = strings();
+  return [buildDemoChat(state.favorite ?? "elissa", [t.demoThem1, t.demoMe, t.demoThem2], Date.now())];
 }
 
 function updateChat(id: string, change: (chat: Chat) => Chat) {
@@ -342,7 +356,7 @@ async function stopInbox() {
 
 /** Loads a chat's history. Safe to call again: it also catches up after a lost connection. */
 export async function openChat(chatId: string): Promise<void> {
-  if (!state.userId) return;
+  if (!state.userId || isDemoChat(chatId)) return;
   if (!state.chats.some((c) => c.id === chatId)) await loadChats();
   if (!state.chats.some((c) => c.id === chatId)) return;
   let rows: MessageRow[];
@@ -357,6 +371,17 @@ export async function openChat(chatId: string): Promise<void> {
 export async function sendMessage(chatId: string, text: string): Promise<void> {
   const body = text.trim();
   if (!body) return;
+  if (isDemoChat(chatId)) {
+    const now = Date.now();
+    const message = demoMessage(crypto.randomUUID(), "me", body, now);
+    updateChat(chatId, (c) => ({
+      ...c,
+      messages: [...c.messages, message],
+      last: lastOf([message], c.last),
+      peerSeenAt: now,
+    }));
+    return;
+  }
   let row: MessageRow;
   try {
     row = await sendMessageFn({ data: { chatId, body } });
@@ -394,6 +419,13 @@ function changeMessage(row: MessageRow) {
 export async function editMessage(messageId: string, text: string): Promise<void> {
   const body = text.trim();
   if (!body) return;
+  if (isDemoMessage(messageId)) {
+    updateChat(DEMO_CHAT_ID, (c) => {
+      const messages = c.messages.map((m) => (m.id === messageId ? { ...m, text: body, edited: true } : m));
+      return { ...c, messages, last: lastOf(messages, c.last) };
+    });
+    return;
+  }
   let row: MessageRow;
   try {
     row = await editMessageFn({ data: { messageId, body } });
@@ -405,6 +437,15 @@ export async function editMessage(messageId: string, text: string): Promise<void
 
 /** everyone: remove the words for both fans. Otherwise it only leaves this fan's screen. */
 export async function deleteMessage(chatId: string, messageId: string, everyone: boolean): Promise<void> {
+  if (isDemoChat(chatId)) {
+    updateChat(chatId, (c) => {
+      const messages = everyone
+        ? c.messages.map((m) => (m.id === messageId ? { ...m, text: "", deleted: true } : m))
+        : c.messages.filter((m) => m.id !== messageId);
+      return { ...c, messages, last: lastOf(messages, null) };
+    });
+    return;
+  }
   let row: MessageRow;
   try {
     row = await deleteMessageFn({ data: { messageId, everyone } });
@@ -431,6 +472,7 @@ const readUpTo = new Map<string, number>();
 
 /** Tell the other fan their messages were seen. Call while the chat is open and in front. */
 export function markRead(chatId: string) {
+  if (isDemoChat(chatId)) return;
   const chat = state.chats.find((c) => c.id === chatId);
   const newest = chat?.messages.findLast((m) => m.from === "them");
   if (!newest || (readUpTo.get(chatId) ?? 0) >= newest.at) return;
@@ -463,15 +505,24 @@ function peerTyping(chatId: string) {
 
 /** Call on every keystroke: the other fan is told at most once every few seconds. */
 export function notifyTyping(chatId: string) {
+  if (isDemoChat(chatId)) return;
   const now = Date.now();
   if (typingSent.chatId === chatId && now - typingSent.at < TYPING_SEND_EVERY_MS) return;
   typingSent = { chatId, at: now };
   typingFn({ data: { chatId } }).catch(() => undefined);
 }
 
+/** Asks when the other fan was last here. Unknown stays unknown: it never fails the screen. */
+export async function refreshPresence(chatId: string): Promise<void> {
+  if (!state.userId || isDemoChat(chatId)) return;
+  const seen = await peerSeenFn({ data: { chatId } }).catch(() => null);
+  const at = seen ? Date.parse(seen) : Number.NaN;
+  if (Number.isFinite(at)) updateChat(chatId, (c) => ({ ...c, peerSeenAt: at }));
+}
+
 export async function reportChat(id: string): Promise<void> {
   try {
-    await reportPeerFn({ data: { chatId: id } });
+    if (!isDemoChat(id)) await reportPeerFn({ data: { chatId: id } });
   } catch {
     throw new Error("report_failed");
   }
@@ -480,7 +531,7 @@ export async function reportChat(id: string): Promise<void> {
 
 export async function blockChat(id: string): Promise<void> {
   try {
-    await blockPeerFn({ data: { chatId: id } });
+    if (!isDemoChat(id)) await blockPeerFn({ data: { chatId: id } });
   } catch {
     throw new Error("block_failed");
   }

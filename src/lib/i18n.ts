@@ -48,6 +48,11 @@ const ar = {
   writeMessage: "اكتب رسالة",
   send: "إرسال",
   typing: "يكتب",
+  onlineNow: "متصل الآن",
+  lastSeen: (when: string) => `آخر ظهور كان في ${when}`,
+  demoThem1: "أهلًا! هذه دردشة تجريبية لترى شكل الدردشة.",
+  demoMe: "أهلًا بك، سعيد بالتعرّف عليك.",
+  demoThem2: "ما أغنيتك المفضلة لها؟",
   sent: "أُرسلت",
   read: "قُرئت",
   edited: "معدّلة",
@@ -205,6 +210,11 @@ const en: Strings = {
   writeMessage: "Write a message",
   send: "Send",
   typing: "typing",
+  onlineNow: "Online now",
+  lastSeen: (when) => `Last seen at ${when}`,
+  demoThem1: "Hi! This is a trial chat so you can see how a chat looks.",
+  demoMe: "Hi, happy to meet you.",
+  demoThem2: "Which song of hers do you love most?",
   sent: "Sent",
   read: "Read",
   edited: "edited",
@@ -337,6 +347,11 @@ function load() {
 export function getLang(): Lang {
   load();
   return lang;
+}
+
+/** The current language's strings, for code that runs outside a screen. */
+export function strings(): Strings {
+  return STRINGS[getLang()];
 }
 
 export function setLang(next: Lang) {

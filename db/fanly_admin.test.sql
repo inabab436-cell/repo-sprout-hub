@@ -50,6 +50,10 @@ select pg_temp.check((public.fanly_admin_overview() ->> 'open_reports')::int = 0
 select pg_temp.check((select count(*) from public.fanly_admin_accounts()) = 1, 'accounts list leaves guests out');
 select pg_temp.check((select online and chats = 1 from public.fanly_admin_accounts()), 'account shows online and its chats');
 
+-- Last seen: a member learns when the other fan was here; a stranger learns nothing.
+select pg_temp.check(public.fanly_peer_seen(:a, (select chat_id from public.fanly_my_chats(:a))) is not null, 'a member sees when the other fan was last here');
+select pg_temp.expect_fail($q$select public.fanly_peer_seen('00000000-0000-0000-0000-00000000000c', (select chat_id from public.fanly_my_chats('00000000-0000-0000-0000-00000000000a')))$q$, 'forbidden%');
+
 -- Wrong passwords: five tries, then refused; a new window starts clean.
 select pg_temp.check((select bool_and(public.take_sign_in_attempt('k', 5, interval '15 minutes')) from generate_series(1, 5)), 'five attempts allowed');
 select pg_temp.check(not public.take_sign_in_attempt('k', 5, interval '15 minutes'), 'sixth attempt refused');
@@ -63,6 +67,7 @@ select pg_temp.expect_fail('select * from public.fanly_admin_chats()', 'permissi
 select pg_temp.expect_fail('select * from public.fanly_admin_accounts()', 'permission denied%');
 select pg_temp.expect_fail($q$select public.take_sign_in_attempt('k', 5, interval '1 minute')$q$, 'permission denied%');
 select pg_temp.expect_fail('select * from public.fan_presence', 'permission denied%');
+select pg_temp.expect_fail($q$select public.fanly_peer_seen('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-00000000000a')$q$, 'permission denied%');
 set local role anon;
 select pg_temp.expect_fail('select * from public.fanly_admin_reports()', 'permission denied%');
 select pg_temp.expect_fail('select * from public.sign_in_attempts', 'permission denied%');

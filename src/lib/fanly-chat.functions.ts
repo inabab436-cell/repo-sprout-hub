@@ -63,6 +63,11 @@ export const reportPeerFn = createServerFn({ method: "POST" })
   .inputValidator((d) => chatIdInput.parse(d))
   .handler(async ({ data, context }) => chat.reportPeer(context.userId, data.chatId));
 
+export const peerSeenFn = createServerFn({ method: "GET" })
+  .middleware([fanlyAuth])
+  .inputValidator((d) => chatIdInput.parse(d))
+  .handler(async ({ data, context }) => chat.peerSeen(context.userId, data.chatId));
+
 export const pingFn = createServerFn({ method: "POST" })
   .middleware([fanlyAuth])
   .handler(async ({ context }) => {

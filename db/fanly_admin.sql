@@ -61,6 +61,19 @@ as $$
   on conflict (user_id) do update set seen_at = now();
 $$;
 
+-- When the other fan of a chat was last in the app, for "online now" / "last seen".
+-- fanly_peer refuses anyone who is not a member of the chat.
+create or replace function public.fanly_peer_seen(p_uid uuid, p_chat_id uuid)
+returns timestamptz
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select p.seen_at from public.fan_presence p
+  where p.user_id = public.fanly_peer(p_uid, p_chat_id);
+$$;
+
 -- ---------------------------------------------------------------- reports
 
 alter table public.reports add column if not exists handled_at timestamptz;
@@ -258,14 +271,14 @@ $$;
 
 revoke all on function
   public.take_sign_in_attempt(text, int, interval), public.clear_sign_in_attempts(text[]),
-  public.fanly_touch_presence(uuid), public.fanly_admin_overview(),
+  public.fanly_touch_presence(uuid), public.fanly_peer_seen(uuid, uuid), public.fanly_admin_overview(),
   public.fanly_admin_chats(), public.fanly_admin_messages(uuid),
   public.fanly_admin_reports(), public.fanly_admin_handle_report(uuid, boolean),
   public.fanly_admin_accounts()
   from public, anon, authenticated;
 grant execute on function
   public.take_sign_in_attempt(text, int, interval), public.clear_sign_in_attempts(text[]),
-  public.fanly_touch_presence(uuid), public.fanly_admin_overview(),
+  public.fanly_touch_presence(uuid), public.fanly_peer_seen(uuid, uuid), public.fanly_admin_overview(),
   public.fanly_admin_chats(), public.fanly_admin_messages(uuid),
   public.fanly_admin_reports(), public.fanly_admin_handle_report(uuid, boolean),
   public.fanly_admin_accounts()

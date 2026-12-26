@@ -70,6 +70,13 @@ export async function reportPeer(userId: string, chatId: string): Promise<void> 
   await call("fanly_report_peer", { p_uid: userId, p_chat_id: chatId });
 }
 
+/** When the other fan of this chat was last in the app; null when unknown. Never fails a fan's request. */
+export async function peerSeen(userId: string, chatId: string): Promise<string | null> {
+  const { data, error } = await getSupabaseAdmin().rpc("fanly_peer_seen", { p_uid: userId, p_chat_id: chatId });
+  const seen: unknown = data;
+  return !error && typeof seen === "string" ? seen : null;
+}
+
 /** "Still here": lets the owner's panel count who is online. Never fails a fan's request. */
 export async function touchPresence(userId: string): Promise<void> {
   await getSupabaseAdmin().rpc("fanly_touch_presence", { p_uid: userId });

@@ -4,6 +4,7 @@ import { ArrowUp, Ban, Check, ChevronRight, Flag, Pencil, Search, X } from "luci
 import { toast } from "sonner";
 import { MessageActions } from "@/components/chat/MessageActions";
 import { MessageList } from "@/components/chat/MessageList";
+import { PeerStatus } from "@/components/chat/PeerStatus";
 import { FanBadge } from "@/components/FanBadge";
 import { Screen, iconButton, primaryButton } from "@/components/Screen";
 import { SaveNote } from "@/components/SaveNote";
@@ -26,6 +27,7 @@ import {
   markRead,
   notifyTyping,
   openChat,
+  refreshPresence,
   reportChat,
   sendMessage,
   useFanly,
@@ -49,6 +51,9 @@ export const Route = createFileRoute("/chat/$chatId")({
   component: ChatScreen,
 });
 
+/** How often the chat asks whether the other fan is still here. */
+const PRESENCE_EVERY_MS = 30_000;
+
 function ChatScreen() {
   const { chatId } = Route.useParams();
   const { authReady, account, userId, favorite, chats, chatsLoaded } = useFanly();
@@ -58,6 +63,7 @@ function ChatScreen() {
   const [sending, setSending] = useState(false);
   const [held, setHeld] = useState<Message | null>(null);
   const [editing, setEditing] = useState<Message | null>(null);
+  const [now, setNow] = useState<number | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
 
   const chat = chats.find((c) => c.id === chatId && !c.blocked);
@@ -79,6 +85,17 @@ function ChatScreen() {
       document.removeEventListener("visibilitychange", load);
       window.removeEventListener("online", load);
     };
+  }, [chatId, userId]);
+
+  // Online now, or when they were last here: asked again every half minute.
+  useEffect(() => {
+    const tick = () => {
+      setNow(Date.now());
+      if (document.visibilityState === "visible") void refreshPresence(chatId);
+    };
+    tick();
+    const timer = setInterval(tick, PRESENCE_EVERY_MS);
+    return () => clearInterval(timer);
   }, [chatId, userId]);
 
   useEffect(() => {
@@ -156,9 +173,12 @@ function ChatScreen() {
           <ChevronRight className="size-5 ltr:rotate-180" strokeWidth={1.75} />
         </Link>
         <div className="flex min-w-0 flex-1 flex-col items-start gap-1 ps-1.5">
-          <p className="max-w-full truncate text-[0.9375rem] font-bold leading-tight">{alias}</p>
+          <div className="flex max-w-full items-center gap-2">
+            <p className="shrink-0 text-[0.9375rem] font-bold leading-tight">{alias}</p>
+            <FanBadge artist={artist} className="min-w-0" />
+          </div>
           {typing ? (
-            <p className="flex h-6 items-center gap-1.5 text-xs font-medium text-primary">
+            <p className="flex h-5 items-center gap-1.5 text-xs font-medium text-primary">
               {t.typing}
               <span aria-hidden="true" className="flex gap-0.5 pt-1">
                 <span className="animate-dot size-1 rounded-full bg-primary" />
@@ -167,7 +187,7 @@ function ChatScreen() {
               </span>
             </p>
           ) : (
-            <FanBadge artist={artist} />
+            <PeerStatus seenAt={chat.peerSeenAt} now={now} />
           )}
         </div>
 
