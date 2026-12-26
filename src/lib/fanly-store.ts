@@ -2,7 +2,6 @@
 // app's server (fanly-chat.functions.ts), never from the browser to the database. The
 // browser only signs in and listens to its own private live inbox. The artist choice
 // stays on the device.
-import { ageConfirmed, rememberAge } from "./age-gate";
 import { useSyncExternalStore } from "react";
 import type { RealtimeChannel, Session } from "@supabase/supabase-js";
 import { z } from "zod";
@@ -77,8 +76,6 @@ type State = Selection & {
   ready: boolean;
   /** We know whether this fan is signed in. */
   authReady: boolean;
-  /** This device has confirmed the fan is 18 or older. */
-  ageConfirmed: boolean;
   account: Account;
   email: string | null;
   userId: string | null;
@@ -90,7 +87,6 @@ const KEY = "fanly:v2";
 const INITIAL: State = {
   ready: false,
   authReady: false,
-  ageConfirmed: false,
   account: "none",
   email: null,
   userId: null,
@@ -140,7 +136,6 @@ function start() {
   state = {
     ...state,
     ready: true,
-    ageConfirmed: ageConfirmed(localStorage),
     ...clampSelection({
       favorite: typeof saved.favorite === "string" ? saved.favorite : null,
       extras: Array.isArray(saved.extras) ? saved.extras : [],
@@ -585,12 +580,6 @@ export async function cancelMatch(): Promise<void> {
 }
 
 // ------------------------------------------------------------ account
-
-/** The fan ticked that they are 18 or older: remembered on this device, never asked again. */
-export function confirmAge() {
-  rememberAge(localStorage);
-  set({ ageConfirmed: true });
-}
 
 /**
  * Save the guest by attaching their Google account: the fan stays the same
