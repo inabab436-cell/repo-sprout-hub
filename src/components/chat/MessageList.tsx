@@ -14,9 +14,14 @@ function Bubble({
   message,
   time,
   peerReadAt,
+  startsGroup,
+  endsGroup,
   onHold,
 }: {
   message: Message;
+  /** First / last of a run of messages from the same side. */
+  startsGroup: boolean;
+  endsGroup: boolean;
   time: string;
   peerReadAt: number | null;
   onHold: (message: Message) => void;
@@ -52,7 +57,7 @@ function Bubble({
   }
 
   return (
-    <li className={cn("flex", mine ? "rtl:justify-start ltr:justify-end" : "rtl:justify-end ltr:justify-start")}>
+    <li className={cn("flex", startsGroup ? "mt-3 first:mt-0" : "mt-0.5", mine ? "rtl:justify-start ltr:justify-end" : "rtl:justify-end ltr:justify-start")}>
       <div
         role="button"
         tabIndex={0}
@@ -70,21 +75,20 @@ function Bubble({
           onHold(message);
         }}
         className={cn(
-          "max-w-[78%] touch-pan-y select-none rounded-[1.375rem] px-4 pb-1.5 pt-2.5 outline-hidden transition active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-ring",
-          mine
-            ? "rounded-br-md bg-primary text-primary-foreground"
-            : "rounded-bl-md bg-secondary text-secondary-foreground",
+          "max-w-[80%] touch-pan-y select-none rounded-[1.25rem] px-3.5 pb-1.5 pt-2 outline-hidden transition active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-ring",
+          mine ? "bg-bubble text-primary-foreground" : "bg-card text-card-foreground shadow-xs",
+          endsGroup && (mine ? "rounded-br-[0.375rem]" : "rounded-bl-[0.375rem]"),
         )}
       >
         {message.deleted ? (
-          <p className="flex items-center gap-1.5 text-[0.8125rem] italic leading-[1.75] opacity-75">
+          <p className="flex items-center gap-1.5 font-chat text-sm italic leading-[1.6] opacity-75">
             <Ban aria-hidden="true" className="size-3.5 shrink-0" strokeWidth={1.75} />
             {t.deletedMessage}
           </p>
         ) : (
-          <p className="whitespace-pre-wrap break-words font-chat text-sm leading-[1.75]">{message.text}</p>
+          <p className="whitespace-pre-wrap break-words font-chat text-[0.9375rem] leading-[1.6]">{message.text}</p>
         )}
-        <p className="mt-0.5 flex items-center justify-end gap-1 text-[0.625rem] leading-none opacity-70">
+        <p className="mt-1 flex items-center justify-end gap-1 font-chat text-[0.6875rem] leading-none opacity-75">
           {message.edited && !message.deleted ? <span>{t.edited}</span> : null}
           <span dir="ltr" className="tabular-nums">
             {time}
@@ -117,16 +121,24 @@ export function MessageList({
   const { t } = useT();
   const timeFormat = new Intl.DateTimeFormat(t.timeLocale, { hour: "numeric", minute: "2-digit" });
   return (
-    <ol className="flex flex-col gap-2">
-      {messages.map((m) => (
-        <Bubble key={m.id} message={m} time={timeFormat.format(m.at)} peerReadAt={peerReadAt} onHold={onHold} />
+    <ol className="flex flex-col">
+      {messages.map((m, i) => (
+        <Bubble
+          key={m.id}
+          message={m}
+          time={timeFormat.format(m.at)}
+          peerReadAt={peerReadAt}
+          startsGroup={messages[i - 1]?.from !== m.from}
+          endsGroup={messages[i + 1]?.from !== m.from}
+          onHold={onHold}
+        />
       ))}
       {typing ? (
-        <li className="flex rtl:justify-end ltr:justify-start">
+        <li className="mt-3 flex rtl:justify-end ltr:justify-start">
           <p
             role="status"
             aria-label={t.typing}
-            className="flex h-10 items-center gap-1 rounded-[1.375rem] rounded-bl-md bg-secondary px-4"
+            className="flex h-10 items-center gap-1 rounded-[1.25rem] rounded-bl-[0.375rem] bg-card px-4 shadow-xs"
           >
             <span className="animate-dot size-1.5 rounded-full bg-muted-foreground" />
             <span className="animate-dot size-1.5 rounded-full bg-muted-foreground [animation-delay:0.2s]" />

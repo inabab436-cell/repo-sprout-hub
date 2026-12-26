@@ -1,24 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowUp, Ban, Check, ChevronRight, Flag, Pencil, Search, X } from "lucide-react";
+import { ArrowUp, Check, Heart, Pencil, Search, X } from "lucide-react";
 import { toast } from "sonner";
+import { ChatHeader } from "@/components/chat/ChatHeader";
 import { MessageActions } from "@/components/chat/MessageActions";
 import { MessageList } from "@/components/chat/MessageList";
-import { PeerStatus } from "@/components/chat/PeerStatus";
-import { FanBadge } from "@/components/FanBadge";
-import { Screen, iconButton, primaryButton } from "@/components/Screen";
+import { Screen, primaryButton } from "@/components/Screen";
 import { SaveNote } from "@/components/SaveNote";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import { getArtist } from "@/lib/artists";
 import {
   blockChat,
@@ -167,118 +155,51 @@ function ChatScreen() {
   }
 
   return (
-    <Screen className="h-dvh">
-      <header className="flex items-center gap-1.5 border-b border-border/60 bg-background/80 px-3 pb-3 pt-safe backdrop-blur-md">
-        <Link to="/chats" aria-label={t.backToChats} className={iconButton}>
-          <ChevronRight className="size-5 ltr:rotate-180" strokeWidth={1.75} />
-        </Link>
-        <div className="flex min-w-0 flex-1 flex-col items-start gap-1 ps-1.5">
-          <div className="flex max-w-full items-center gap-2">
-            <p className="shrink-0 text-[0.9375rem] font-bold leading-tight">{alias}</p>
-            <FanBadge artist={artist} className="min-w-0" />
-          </div>
-          {typing ? (
-            <p className="flex h-5 items-center gap-1.5 text-xs font-medium text-primary">
-              {t.typing}
-              <span aria-hidden="true" className="flex gap-0.5 pt-1">
-                <span className="animate-dot size-1 rounded-full bg-primary" />
-                <span className="animate-dot size-1 rounded-full bg-primary [animation-delay:0.2s]" />
-                <span className="animate-dot size-1 rounded-full bg-primary [animation-delay:0.4s]" />
-              </span>
-            </p>
-          ) : (
-            <PeerStatus seenAt={chat.peerSeenAt} now={now} />
-          )}
-        </div>
-
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <button type="button" aria-label={t.report} className={iconButton}>
-              <Flag className="size-5" strokeWidth={1.75} />
-            </button>
-          </AlertDialogTrigger>
-          <AlertDialogContent className="max-w-[22rem] rounded-3xl border-border bg-card">
-            <AlertDialogHeader>
-              <AlertDialogTitle className="font-display text-base font-bold">
-                {t.reportTitle(alias)}
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                {chat.reported ? t.reportedBefore : t.reportBody}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel className="h-11 rounded-2xl border-border bg-transparent">{t.cancel}</AlertDialogCancel>
-              <AlertDialogAction
-                className="h-11 rounded-2xl"
-                disabled={chat.reported}
-                onClick={() => {
-                  reportChat(chatId).then(
-                    () => toast(t.reportDone),
-                    () => toast(t.actionError),
-                  );
-                }}
-              >
-                {t.report}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-
-        <AlertDialog>
-          <AlertDialogTrigger asChild>
-            <button type="button" aria-label={t.block} className={iconButton}>
-              <Ban className="size-5" strokeWidth={1.75} />
-            </button>
-          </AlertDialogTrigger>
-          <AlertDialogContent className="max-w-[22rem] rounded-3xl border-border bg-card">
-            <AlertDialogHeader>
-              <AlertDialogTitle className="font-display text-base font-bold">
-                {t.blockTitle(alias)}
-              </AlertDialogTitle>
-              <AlertDialogDescription>
-                {t.blockBody}
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel className="h-11 rounded-2xl border-border bg-transparent">{t.cancel}</AlertDialogCancel>
-              <AlertDialogAction
-                className="h-11 rounded-2xl bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                onClick={() => {
-                  blockChat(chatId).then(
-                    () => {
-                      toast(t.blockDone);
-                      void navigate({ to: "/chats", replace: true });
-                    },
-                    () => toast(t.actionError),
-                  );
-                }}
-              >
-                {t.block}
-              </AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      </header>
+    <Screen className="h-dvh bg-card">
+      <ChatHeader
+        alias={alias}
+        artist={artist}
+        typing={typing}
+        seenAt={chat.peerSeenAt}
+        now={now}
+        reported={chat.reported}
+        onReport={() => {
+          reportChat(chatId).then(
+            () => toast(t.reportDone),
+            () => toast(t.actionError),
+          );
+        }}
+        onBlock={() => {
+          blockChat(chatId).then(
+            () => {
+              toast(t.blockDone);
+              void navigate({ to: "/chats", replace: true });
+            },
+            () => toast(t.actionError),
+          );
+        }}
+      />
 
       {account === "guest" ? (
-        <SaveNote className="mx-3 mt-3" title={t.saveFriend} text={t.guestNote} />
+        <SaveNote className="mx-3 my-2" title={t.saveFriend} text={t.guestNote} />
       ) : null}
 
       {/* What you share, and the way to another fan, always in reach. */}
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-3 pt-3">
-        <p className="truncate rounded-full bg-tint px-4 py-2 text-[0.8125rem] text-secondary-foreground">
-          {t.bothLove(name)}
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border/70 bg-card py-2 ps-4 pe-3">
+        <p className="flex min-w-0 items-center gap-2 text-[0.8125rem] font-medium text-muted-foreground">
+          <Heart aria-hidden="true" className="size-4 shrink-0 fill-rose text-rose" strokeWidth={1.75} />
+          <span className="truncate">{t.bothLove(name)}</span>
         </p>
         <Link
           to={favorite ? "/waiting" : "/pick"}
-          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-primary/20 bg-card ps-3 pe-3.5 text-xs font-bold text-primary shadow-soft transition active:scale-[0.97] active:bg-secondary"
+          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-tint ps-3 pe-3.5 text-[0.8125rem] font-bold text-primary transition active:scale-[0.97] active:bg-accent"
         >
           <Search aria-hidden="true" className="size-4" strokeWidth={2} />
           {t.findFan}
         </Link>
       </div>
 
-      <main className="flex-1 overflow-y-auto overscroll-contain px-4 py-5">
+      <main className="flex-1 overflow-y-auto overscroll-contain bg-chat px-3 py-4">
         <MessageList messages={chat.messages} peerReadAt={chat.peerReadAt} typing={typing} onHold={setHeld} />
         <div ref={endRef} />
       </main>
@@ -286,7 +207,7 @@ function ChatScreen() {
       <MessageActions message={held} onPick={act} onClose={() => setHeld(null)} />
 
       {editing ? (
-        <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-t border-border/60 bg-tint/60 px-4 py-2">
+        <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 border-t border-border/70 bg-card px-4 py-2">
           <Pencil aria-hidden="true" className="size-4 text-primary" strokeWidth={1.75} />
           <p className="min-w-0 text-xs leading-relaxed">
             <span className="block font-bold text-primary">{t.editing}</span>
@@ -296,14 +217,14 @@ function ChatScreen() {
             type="button"
             aria-label={t.cancelEdit}
             onClick={stopEditing}
-            className="inline-flex size-8 items-center justify-center rounded-full bg-card text-muted-foreground transition active:bg-secondary"
+            className="inline-flex size-8 items-center justify-center rounded-full bg-secondary text-muted-foreground transition active:bg-accent"
           >
             <X className="size-4" strokeWidth={1.75} />
           </button>
         </div>
       ) : null}
 
-      <form onSubmit={submit} className="flex items-center gap-2 border-t border-border/60 bg-background px-3 pt-3 pb-safe">
+      <form onSubmit={submit} className="flex items-center gap-2 border-t border-border/70 bg-card px-3 pt-2.5 pb-safe">
         <input
           value={draft}
           onChange={(e) => {
@@ -314,18 +235,18 @@ function ChatScreen() {
           placeholder={t.writeMessage}
           autoComplete="off"
           enterKeyHint="send"
-          className="h-12 min-w-0 flex-1 rounded-2xl border bg-card px-4 font-chat text-base outline-hidden transition placeholder:text-muted-foreground focus-visible:border-ring"
+          className="h-11 min-w-0 flex-1 rounded-full border border-transparent bg-secondary px-4.5 font-chat text-base outline-hidden transition placeholder:text-muted-foreground focus-visible:border-ring focus-visible:bg-card"
         />
         <button
           type="submit"
           aria-label={editing ? t.saveEdit : t.send}
           disabled={!draft.trim() || sending}
-          className="inline-flex size-12 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground transition active:scale-95 disabled:opacity-40"
+          className="bg-bubble inline-flex size-11 shrink-0 items-center justify-center rounded-full text-primary-foreground shadow-glow transition active:scale-95 disabled:bg-none disabled:bg-secondary disabled:text-muted-foreground disabled:shadow-none"
         >
           {editing ? (
             <Check className="size-5" strokeWidth={2} />
           ) : (
-            <ArrowUp className="size-5" strokeWidth={1.75} />
+            <ArrowUp className="size-5" strokeWidth={2.25} />
           )}
         </button>
       </form>

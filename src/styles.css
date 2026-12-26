@@ -35,9 +35,9 @@
   --font-sans: "Almarai", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Almarai", ui-sans-serif, system-ui, sans-serif;
   --font-google: "Google Sans", "Almarai", ui-sans-serif, system-ui, sans-serif;
-  /* Chat messages and the message box only: the device's own text face, which is what X shows
-     for Arabic (its Chirp face is Latin-only and not licensed for other apps). */
-  --font-chat: -apple-system, BlinkMacSystemFont, "SF Arabic", "Segoe UI", Roboto, "Noto Sans Arabic", Helvetica, Arial, sans-serif;
+  /* Chat messages and the message box only: a clear reading face for Arabic and Latin. */
+  --font-chat: "IBM Plex Sans Arabic", "Almarai", ui-sans-serif, system-ui, sans-serif;
+  --color-chat: var(--chat);
   --color-halo: var(--halo);
   --color-tint: var(--tint);
   --color-rose: var(--rose);
@@ -117,6 +117,9 @@
   --mint: oklch(0.7 0.09 175);
   /* The dot beside a fan who is in the app right now. */
   --online: oklch(0.68 0.17 150);
+  /* The chat screen: the wall behind the messages, and the fill of my own bubbles. */
+  --chat: oklch(0.955 0.022 258);
+  --gradient-bubble: linear-gradient(135deg, oklch(0.6 0.15 256), oklch(0.5 0.17 274));
   --gradient-primary: linear-gradient(135deg, oklch(0.7 0.1 235), oklch(0.58 0.14 270));
   --shadow-glow: 0 10px 24px -14px oklch(0.56 0.14 264 / 45%);
   --destructive: oklch(0.6 0.19 25);
@@ -177,6 +180,10 @@
 /* The brand gradient, as a fill and as coloured text. */
 @utility bg-brand {
   background-image: var(--gradient-primary);
+}
+
+@utility bg-bubble {
+  background-image: var(--gradient-bubble);
 }
 
 @utility text-brand {

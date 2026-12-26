@@ -16,7 +16,7 @@ export function PeerStatus({ seenAt, now }: { seenAt: number | null; now: number
   ).format(seenAt);
 
   return (
-    <p className="flex h-5 max-w-full items-center gap-1.5 text-xs font-medium text-muted-foreground">
+    <p className="flex h-5 max-w-full items-center gap-1.5 text-xs text-muted-foreground">
       <span
         aria-hidden="true"
         className={cn("size-2 shrink-0 rounded-full", online ? "bg-online" : "bg-destructive")}
