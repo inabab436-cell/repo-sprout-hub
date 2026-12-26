@@ -2,7 +2,6 @@ import { useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { LogOut, UserRound } from "lucide-react";
 import { toast } from "sonner";
-import { NicknameForm } from "@/components/NicknameForm";
 import { LangToggle, Screen, Wordmark, primaryButton, quietButton } from "@/components/Screen";
 import { signOut, useFanly } from "@/lib/fanly-store";
 import { useT } from "@/lib/i18n";
@@ -23,7 +22,7 @@ export const Route = createFileRoute("/account")({
 });
 
 function AccountScreen() {
-  const { authReady, account, email, nickname } = useFanly();
+  const { authReady, account, email } = useFanly();
   const { t } = useT();
   const navigate = useNavigate();
   const [busy, setBusy] = useState(false);
@@ -64,7 +63,6 @@ function AccountScreen() {
                 <span className="block text-xs leading-relaxed text-muted-foreground">{t.accountGoogle}</span>
               </span>
             </div>
-            <NicknameForm key={nickname ?? ""} saved={nickname} className="mt-3" />
             <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{t.savedBody}</p>
             <Link to="/chats" className={`${primaryButton} mt-8`}>
               {t.chats}
@@ -76,13 +74,9 @@ function AccountScreen() {
           </>
         ) : account === "guest" ? (
           <>
-            <NicknameForm key={nickname ?? ""} saved={nickname} className="mt-6" />
-            <p className="mt-5 text-sm leading-relaxed text-muted-foreground">{t.accountGuest}</p>
-            <Link to="/save" className={`${primaryButton} mt-5`}>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.accountGuest}</p>
+            <Link to="/save" className={`${primaryButton} mt-8`}>
               {t.register}
-            </Link>
-            <Link to="/chats" className="mt-4 block py-2 text-center text-sm text-muted-foreground">
-              {t.chats}
             </Link>
           </>
         ) : (

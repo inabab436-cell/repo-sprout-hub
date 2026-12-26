@@ -1,13 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { LogIn, UserRound } from "lucide-react";
-import { FanAvatar } from "@/components/FanAvatar";
 import { FanBadge } from "@/components/FanBadge";
 import { LangToggle, Screen, Wordmark, iconButton, primaryButton } from "@/components/Screen";
 import { SaveNote } from "@/components/SaveNote";
 import { getArtist } from "@/lib/artists";
 import { useFanly } from "@/lib/fanly-store";
-import { fanName, useT } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
+import { fanAlias, useT } from "@/lib/i18n";
 
 export const Route = createFileRoute("/chats")({
   head: () => ({
@@ -38,7 +36,7 @@ function Chats() {
         <Wordmark />
         <div className="flex items-center gap-2">
           <LangToggle />
-          {account !== "none" ? (
+          {account === "saved" ? (
             <Link to="/account" aria-label={t.account} className={iconButton}>
               <UserRound className="size-5" strokeWidth={1.75} />
             </Link>
@@ -74,44 +72,23 @@ function Chats() {
                   <Link
                     to="/chat/$chatId"
                     params={{ chatId: chat.id }}
-                    className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 rounded-3xl border bg-card px-3.5 py-3 transition active:scale-[0.99] active:bg-secondary"
+                    className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1.5 rounded-3xl border bg-card px-4 py-3.5 transition active:scale-[0.99] active:bg-secondary"
                   >
-                    <FanAvatar seed={chat.id} nickname={chat.nickname} />
-                    <span className="min-w-0">
-                      <span className="flex min-w-0 items-center gap-2">
-                        <span className="min-w-0 truncate text-[0.9375rem] font-bold">{fanName(chat, t)}</span>
-                        <FanBadge artist={artist} className="min-w-0 shrink" />
-                      </span>
-                      <span
-                        className={cn(
-                          "mt-1 block truncate text-sm",
-                          chat.unread > 0 ? "font-medium text-foreground" : "text-muted-foreground",
-                        )}
-                      >
-                        {last
-                          ? last.deleted
-                            ? t.deletedMessage
-                            : last.mine
-                              ? t.youPrefix(last.text)
-                              : last.text
-                          : t.noMessages}
-                      </span>
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="shrink-0 text-[0.9375rem] font-bold">{fanAlias(chat.alias, t)}</span>
+                      <FanBadge artist={artist} className="min-w-0" />
                     </span>
-                    <span className="flex flex-col items-end gap-1.5 self-start pt-0.5">
-                      <span
-                        dir="ltr"
-                        className={cn("text-xs tabular-nums", chat.unread > 0 ? "font-bold text-primary" : "text-muted-foreground")}
-                      >
-                        {timeFormat.format(last?.at ?? chat.createdAt)}
-                      </span>
-                      {chat.unread > 0 ? (
-                        <span
-                          aria-label={t.newMessages(chat.unread)}
-                          className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[0.6875rem] font-bold leading-none tabular-nums text-primary-foreground"
-                        >
-                          {chat.unread > 99 ? "99+" : chat.unread}
-                        </span>
-                      ) : null}
+                    <span dir="ltr" className="pt-0.5 text-xs tabular-nums text-muted-foreground">
+                      {timeFormat.format(last?.at ?? chat.createdAt)}
+                    </span>
+                    <span className="col-span-2 block truncate text-sm text-muted-foreground">
+                      {last
+                        ? last.deleted
+                          ? t.deletedMessage
+                          : last.mine
+                            ? t.youPrefix(last.text)
+                            : last.text
+                        : t.noMessages}
                     </span>
                   </Link>
                 </li>

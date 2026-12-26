@@ -44,10 +44,6 @@
   --color-gold: var(--gold);
   --color-sky: var(--sky);
   --color-mint: var(--mint);
-  --color-leaf: var(--leaf);
-  --color-sun: var(--sun);
-  --color-grape: var(--grape);
-  --color-coral: var(--coral);
   --color-online: var(--online);
   --shadow-glow: var(--shadow-glow);
   --shadow-soft: var(--shadow-soft);
@@ -119,11 +115,6 @@
   --gold: oklch(0.58 0.1 72);
   --sky: oklch(0.72 0.1 228);
   --mint: oklch(0.7 0.09 175);
-  /* Fan circles in the chats list: one colour per fan, with sky and rose. */
-  --leaf: oklch(0.68 0.15 150);
-  --sun: oklch(0.77 0.15 85);
-  --grape: oklch(0.62 0.15 300);
-  --coral: oklch(0.7 0.15 40);
   /* The dot beside a fan who is in the app right now. */
   --online: oklch(0.68 0.17 150);
   /* The chat screen: the wall behind the messages, and the fill of my own bubbles. */

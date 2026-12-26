@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { fanlyAuth } from "./fanly-auth.middleware";
 import * as chat from "./fanly-chat.server";
-import { chatIdInput, deleteInput, editInput, matchInput, nicknameInput, sendInput } from "./fanly-rows";
+import { chatIdInput, deleteInput, editInput, matchInput, sendInput } from "./fanly-rows";
 
 // Every function acts as context.userId, the fan verified by fanlyAuth.
 
@@ -67,15 +67,6 @@ export const peerSeenFn = createServerFn({ method: "GET" })
   .middleware([fanlyAuth])
   .inputValidator((d) => chatIdInput.parse(d))
   .handler(async ({ data, context }) => chat.peerSeen(context.userId, data.chatId));
-
-export const myNicknameFn = createServerFn({ method: "GET" })
-  .middleware([fanlyAuth])
-  .handler(async ({ context }) => chat.myNickname(context.userId));
-
-export const setNicknameFn = createServerFn({ method: "POST" })
-  .middleware([fanlyAuth])
-  .inputValidator((d) => nicknameInput.parse(d))
-  .handler(async ({ data, context }) => chat.setNickname(context.userId, data.name));
 
 export const pingFn = createServerFn({ method: "POST" })
   .middleware([fanlyAuth])

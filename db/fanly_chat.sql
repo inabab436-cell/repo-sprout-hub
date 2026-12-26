@@ -69,13 +69,6 @@ create table if not exists public.reports (
   unique (chat_id, reporter_id)
 );
 
--- The name a fan chose to be shown by, instead of "Fan 482". Optional.
-create table if not exists public.fan_profiles (
-  user_id uuid primary key references auth.users (id) on delete cascade,
-  nickname text not null check (char_length(nickname) between 2 and 20),
-  updated_at timestamptz not null default now()
-);
-
 -- Fans currently waiting for a match.
 create table if not exists public.match_queue (
   user_id uuid primary key references auth.users (id) on delete cascade,
@@ -94,13 +87,11 @@ alter table public.blocks enable row level security;
 alter table public.reports enable row level security;
 alter table public.match_queue enable row level security;
 alter table public.message_hides enable row level security;
-alter table public.fan_profiles enable row level security;
 
 -- Nobody signed in from a browser reads or writes the tables. There are no
 -- policies, so row level security denies everything to them as well.
 revoke all on public.chats, public.chat_members, public.messages,
-  public.blocks, public.reports, public.match_queue, public.message_hides,
-  public.fan_profiles
+  public.blocks, public.reports, public.match_queue, public.message_hides
   from public, anon, authenticated;
 
 -- Remove the earlier browser-callable version of this file, if it was ever run.
@@ -114,7 +105,7 @@ drop function if exists public.my_chats();
 drop function if exists public.block_peer(uuid);
 drop function if exists public.report_peer(uuid);
 
--- These two now return more columns (edited, deleted, read, unread, nickname), so the old shape
+-- These two now return more columns (edited, deleted, read), so the old shape
 -- is removed first; they are created again below, inside this same run.
 drop function if exists public.fanly_chat_messages(uuid, uuid);
 drop function if exists public.fanly_my_chats(uuid);
@@ -355,9 +346,7 @@ returns table (
   blocked boolean,
   reported boolean,
   last_deleted boolean,
-  peer_read_at timestamptz,
-  unread integer,
-  peer_nickname text
+  peer_read_at timestamptz
 )
 language sql
 stable
@@ -381,20 +370,7 @@ as $$
       where r.chat_id = c.id and r.reporter_id = me.user_id
     ),
     lm.deleted_at is not null,
-    peer.read_at,
-    -- Messages from the other fan that arrived after I last had the chat open.
-    (
-      select count(*)::integer from public.messages u
-      where u.chat_id = c.id
-        and u.sender_id <> me.user_id
-        and u.deleted_at is null
-        and (me.read_at is null or u.created_at > me.read_at)
-        and not exists (
-          select 1 from public.message_hides h
-          where h.message_id = u.id and h.user_id = me.user_id
-        )
-    ),
-    (select p.nickname from public.fan_profiles p where p.user_id = peer.user_id)
+    peer.read_at
   from public.chat_members me
   join public.chats c on c.id = me.chat_id
   join public.chat_members peer on peer.chat_id = c.id and peer.user_id <> me.user_id
@@ -411,43 +387,6 @@ as $$
   ) lm on true
   where me.user_id = p_uid
   order by coalesce(lm.created_at, c.created_at) desc;
-$$;
-
--- ---------------------------------------------------------------- nickname
-
--- A fan names themselves: 2 to 20 characters, spaces tidied. An empty name
--- removes it, and the other fan sees the number again.
-create or replace function public.fanly_set_nickname(p_uid uuid, p_name text)
-returns text
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  v_name text := btrim(regexp_replace(coalesce(p_name, ''), '\s+', ' ', 'g'));
-begin
-  if p_uid is null then raise exception 'forbidden'; end if;
-  if v_name = '' then
-    delete from public.fan_profiles where user_id = p_uid;
-    return null;
-  end if;
-  if char_length(v_name) < 2 or char_length(v_name) > 20 then
-    raise exception 'invalid_nickname';
-  end if;
-  insert into public.fan_profiles (user_id, nickname) values (p_uid, v_name)
-  on conflict (user_id) do update set nickname = excluded.nickname, updated_at = now();
-  return v_name;
-end;
-$$;
-
-create or replace function public.fanly_my_nickname(p_uid uuid)
-returns text
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select p.nickname from public.fan_profiles p where p.user_id = p_uid;
 $$;
 
 -- ---------------------------------------------------------------- edit / delete
@@ -641,8 +580,7 @@ revoke all on function
   public.fanly_message_view(public.messages),
   public.fanly_edit_message(uuid, uuid, text),
   public.fanly_delete_message(uuid, uuid, boolean),
-  public.fanly_mark_read(uuid, uuid), public.fanly_typing(uuid, uuid),
-  public.fanly_set_nickname(uuid, text), public.fanly_my_nickname(uuid)
+  public.fanly_mark_read(uuid, uuid), public.fanly_typing(uuid, uuid)
   from public, anon, authenticated;
 grant usage on schema public to service_role;
 grant execute on function
@@ -652,8 +590,7 @@ grant execute on function
   public.fanly_block_peer(uuid, uuid), public.fanly_report_peer(uuid, uuid),
   public.fanly_edit_message(uuid, uuid, text),
   public.fanly_delete_message(uuid, uuid, boolean),
-  public.fanly_mark_read(uuid, uuid), public.fanly_typing(uuid, uuid),
-  public.fanly_set_nickname(uuid, text), public.fanly_my_nickname(uuid)
+  public.fanly_mark_read(uuid, uuid), public.fanly_typing(uuid, uuid)
   to service_role;
 
 -- ---------------------------------------------------------------- realtime

@@ -15,12 +15,10 @@ import {
   findMatchFn,
   markReadFn,
   myChatsFn,
-  myNicknameFn,
   peerSeenFn,
   pingFn,
   reportPeerFn,
   sendMessageFn,
-  setNicknameFn,
   typingFn,
 } from "./fanly-chat.functions";
 import {
@@ -34,8 +32,6 @@ import { forgetSession, getSupabase, keepSession } from "./supabase-browser";
 import { DEMO_CHAT_ID, buildDemoChat, demoMessage, isDemoChat, isDemoMessage } from "./demo-chat";
 import { strings } from "./i18n";
 import { isPreviewHost } from "./preview-host";
-import { ageConfirmed, rememberAge } from "./age-gate";
-import { cleanNickname, nicknameOk } from "./nickname";
 
 export type Message = {
   id: string;
@@ -53,10 +49,6 @@ export type Chat = {
   artistId: string;
   /** The other fan's number, e.g. "482". */
   alias: string;
-  /** The name the other fan chose, if any. */
-  nickname: string | null;
-  /** Their messages that arrived since I last had the chat open. */
-  unread: number;
   createdAt: number;
   blocked: boolean;
   reported: boolean;
@@ -87,10 +79,6 @@ type State = Selection & {
   account: Account;
   email: string | null;
   userId: string | null;
-  /** The name this fan chose to be shown by, if any. */
-  nickname: string | null;
-  /** This device has confirmed the 18+ rule. */
-  ageOk: boolean;
   chats: Chat[];
   chatsLoaded: boolean;
 };
@@ -102,8 +90,6 @@ const INITIAL: State = {
   account: "none",
   email: null,
   userId: null,
-  nickname: null,
-  ageOk: false,
   favorite: null,
   extras: [],
   chats: [],
@@ -150,7 +136,6 @@ function start() {
   state = {
     ...state,
     ready: true,
-    ageOk: ageConfirmed(localStorage),
     ...clampSelection({
       favorite: typeof saved.favorite === "string" ? saved.favorite : null,
       extras: Array.isArray(saved.extras) ? saved.extras : [],
@@ -185,7 +170,7 @@ function applySession(session: Session | null) {
     userId,
     account,
     email: session?.user.email ?? null,
-    ...(changed ? { chats: state.chats.filter((c) => isDemoChat(c.id)), chatsLoaded: false, nickname: null } : {}),
+    ...(changed ? { chats: state.chats.filter((c) => isDemoChat(c.id)), chatsLoaded: false } : {}),
   });
   if (!changed) return;
   stopPings();
@@ -193,7 +178,6 @@ function applySession(session: Session | null) {
     if (!userId) return;
     startPings();
     void loadChats().catch(() => undefined);
-    void loadNickname(userId);
     void startInbox().catch(() => undefined);
   });
 }
@@ -271,9 +255,6 @@ export async function loadChats(): Promise<void> {
         id: row.chat_id,
         artistId: row.artist_id,
         alias: String(row.peer_alias),
-        nickname: row.peer_nickname ?? null,
-        // Until the database counts them, keep what arrived live in this visit.
-        unread: row.unread ?? old?.unread ?? 0,
         createdAt: Date.parse(row.created_at),
         blocked: row.blocked,
         reported: row.reported,
@@ -324,7 +305,6 @@ function addMessage(row: MessageRow) {
       last: isLatest
         ? { text: message.text, mine: message.from === "me", at: message.at, deleted: message.deleted }
         : c.last,
-      unread: message.from === "them" && !known && !message.deleted ? c.unread + 1 : c.unread,
       // Their message arrived, so they stopped writing.
       typing: message.from === "them" ? false : c.typing,
     };
@@ -492,9 +472,8 @@ const readUpTo = new Map<string, number>();
 
 /** Tell the other fan their messages were seen. Call while the chat is open and in front. */
 export function markRead(chatId: string) {
-  const chat = state.chats.find((c) => c.id === chatId);
-  if (chat && chat.unread > 0) updateChat(chatId, (c) => ({ ...c, unread: 0 }));
   if (isDemoChat(chatId)) return;
+  const chat = state.chats.find((c) => c.id === chatId);
   const newest = chat?.messages.findLast((m) => m.from === "them");
   if (!newest || (readUpTo.get(chatId) ?? 0) >= newest.at) return;
   const before = readUpTo.get(chatId);
@@ -598,32 +577,6 @@ export async function findMatch(artistIds: string[]): Promise<string | null> {
 export async function cancelMatch(): Promise<void> {
   if (!state.userId) return;
   await cancelMatchFn().catch(() => undefined);
-}
-
-// ------------------------------------------------------------ age and nickname
-
-/** The fan ticked that they are 18 or older: never asked again on this device. */
-export function confirmAge() {
-  rememberAge(localStorage);
-  set({ ageOk: true });
-}
-
-async function loadNickname(userId: string) {
-  const name = await myNicknameFn().catch(() => null);
-  if (state.userId === userId) set({ nickname: name });
-}
-
-/** Saves the name other fans see; an empty name goes back to the number. */
-export async function setNickname(raw: string): Promise<void> {
-  const name = cleanNickname(raw);
-  if (!state.userId || !nicknameOk(name)) throw new Error("nickname_invalid");
-  let saved: string | null;
-  try {
-    saved = await setNicknameFn({ data: { name } });
-  } catch {
-    throw new Error("nickname_failed");
-  }
-  set({ nickname: saved });
 }
 
 // ------------------------------------------------------------ account

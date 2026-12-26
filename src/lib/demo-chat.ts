@@ -34,9 +34,6 @@ export function buildDemoChat(
     id: DEMO_CHAT_ID,
     artistId,
     alias: "482",
-    nickname: null,
-    // Their latest message has not been opened yet.
-    unread: 1,
     createdAt: now - 33 * MINUTE,
     blocked: false,
     reported: false,

@@ -77,19 +77,6 @@ export async function peerSeen(userId: string, chatId: string): Promise<string |
   return !error && typeof seen === "string" ? seen : null;
 }
 
-/** Saves the name the fan wants to be shown by; an empty name removes it. Returns what was saved. */
-export async function setNickname(userId: string, name: string): Promise<string | null> {
-  const saved = await call("fanly_set_nickname", { p_uid: userId, p_name: name });
-  return typeof saved === "string" ? saved : null;
-}
-
-/** The fan's own nickname; null when none, or when the database does not have it yet. */
-export async function myNickname(userId: string): Promise<string | null> {
-  const { data, error } = await getSupabaseAdmin().rpc("fanly_my_nickname", { p_uid: userId });
-  const name: unknown = data;
-  return !error && typeof name === "string" ? name : null;
-}
-
 /** "Still here": lets the owner's panel count who is online. Never fails a fan's request. */
 export async function touchPresence(userId: string): Promise<void> {
   await getSupabaseAdmin().rpc("fanly_touch_presence", { p_uid: userId });
