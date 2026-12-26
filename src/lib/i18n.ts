@@ -10,6 +10,9 @@ const ar = {
   timeLocale: "ar-u-nu-latn",
 
   start: "ابدأ",
+  chatNow: "دردش مع معجب الآن",
+  noSignup: "بدون تسجيل",
+  signInYours: "تسجيل دخول لحسابك",
   chats: "الدردشات",
   matchLabel: "أنت ومعجب آخر تحبّان الفنانة نفسها",
   homeTitle: "دردشة المعجبين",
@@ -177,6 +180,9 @@ const en: Strings = {
   timeLocale: "en",
 
   start: "Start",
+  chatNow: "Chat with a fan now",
+  noSignup: "No sign-up",
+  signInYours: "Sign in to your account",
   chats: "Chats",
   matchLabel: "You and another fan love the same artist",
   homeTitle: "Fan chat",

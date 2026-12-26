@@ -1,10 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, MessageCircle, UserRound } from "lucide-react";
+import { ArrowLeft, LogIn, MessageCircle, UserRound } from "lucide-react";
 import { Monogram } from "@/components/Monogram";
-import { LangToggle, Screen, Wordmark, iconButton, primaryButton } from "@/components/Screen";
+import { LangToggle, Screen, Wordmark, iconButton, quietButton } from "@/components/Screen";
 import { getArtist } from "@/lib/artists";
 import { useFanly } from "@/lib/fanly-store";
 import { useT } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 
 // The home route ships no og:image, so serve-time hosting can inject the
 // project's social preview (explicit og:image or latest screenshot).
@@ -28,6 +29,8 @@ function Index() {
   const { chats, authReady, account } = useFanly();
   const { t } = useT();
   const hasChats = chats.some((c) => !c.blocked);
+  const saved = account === "saved";
+  const signInShown = authReady && !saved;
   const [side1, center, side2] = HERO_IDS.map((id) => getArtist(id));
 
   return (
@@ -42,13 +45,6 @@ function Index() {
             >
               <MessageCircle aria-hidden="true" className="size-4" strokeWidth={1.75} />
               {t.chats}
-            </Link>
-          ) : authReady && account === "none" ? (
-            <Link
-              to="/auth"
-              className="inline-flex h-10 items-center rounded-xl px-2 text-xs font-medium text-muted-foreground transition active:text-foreground"
-            >
-              {t.signIn}
             </Link>
           ) : null}
           {account === "saved" ? (
@@ -96,9 +92,27 @@ function Index() {
       </main>
 
       <div className="pb-4">
-        <Link to="/pick" className={primaryButton}>
-          {t.start}
+        <Link
+          to="/pick"
+          className="relative inline-flex h-15 w-full items-center justify-center gap-2.5 rounded-2xl bg-bubble px-6 text-[1.0625rem] font-bold text-primary-foreground shadow-glow transition active:scale-[0.98]"
+        >
+          {saved ? null : (
+            <span className="absolute -top-3 end-4 rounded-full border border-primary/15 bg-card px-2.5 py-1 text-[0.6875rem] font-bold leading-none text-primary shadow-soft">
+              {t.noSignup}
+            </span>
+          )}
+          <MessageCircle aria-hidden="true" className="size-5" strokeWidth={2} />
+          {t.chatNow}
           <ArrowLeft aria-hidden="true" className="size-5 ltr:rotate-180" strokeWidth={1.75} />
+        </Link>
+        <Link
+          to="/auth"
+          aria-hidden={signInShown ? undefined : true}
+          tabIndex={signInShown ? undefined : -1}
+          className={cn(quietButton, "mt-3 w-full", !signInShown && "invisible")}
+        >
+          <LogIn aria-hidden="true" className="size-4.5 rtl:rotate-180" strokeWidth={1.75} />
+          {t.signInYours}
         </Link>
       </div>
     </Screen>
