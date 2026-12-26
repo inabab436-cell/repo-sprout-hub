@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, MessageCircle } from "lucide-react";
+import { ArrowLeft, MessageCircle, UserRound } from "lucide-react";
 import { Monogram } from "@/components/Monogram";
-import { LangToggle, Screen, Wordmark, primaryButton } from "@/components/Screen";
+import { LangToggle, Screen, Wordmark, iconButton, primaryButton } from "@/components/Screen";
 import { getArtist } from "@/lib/artists";
 import { useFanly } from "@/lib/fanly-store";
 import { useT } from "@/lib/i18n";
@@ -49,6 +49,11 @@ function Index() {
               className="inline-flex h-10 items-center rounded-xl px-2 text-xs font-medium text-muted-foreground transition active:text-foreground"
             >
               {t.signIn}
+            </Link>
+          ) : null}
+          {account === "saved" ? (
+            <Link to="/account" aria-label={t.account} className={iconButton}>
+              <UserRound className="size-5" strokeWidth={1.75} />
             </Link>
           ) : null}
           <LangToggle />

@@ -1,11 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { LogIn, LogOut } from "lucide-react";
-import { toast } from "sonner";
+import { LogIn, UserRound } from "lucide-react";
 import { FanBadge } from "@/components/FanBadge";
 import { LangToggle, Screen, Wordmark, iconButton, primaryButton } from "@/components/Screen";
 import { SaveNote } from "@/components/SaveNote";
 import { getArtist } from "@/lib/artists";
-import { signOut, useFanly } from "@/lib/fanly-store";
+import { useFanly } from "@/lib/fanly-store";
 import { fanAlias, useT } from "@/lib/i18n";
 
 export const Route = createFileRoute("/chats")({
@@ -38,16 +37,9 @@ function Chats() {
         <div className="flex items-center gap-2">
           <LangToggle />
           {account === "saved" ? (
-            <button
-              type="button"
-              aria-label={t.signOut}
-              className={iconButton}
-              onClick={() => {
-                signOut().catch(() => toast(t.actionError));
-              }}
-            >
-              <LogOut className="size-5 rtl:rotate-180" strokeWidth={1.75} />
-            </button>
+            <Link to="/account" aria-label={t.account} className={iconButton}>
+              <UserRound className="size-5" strokeWidth={1.75} />
+            </Link>
           ) : authReady ? (
             <Link to="/auth" aria-label={t.signIn} className={iconButton}>
               <LogIn className="size-5 rtl:rotate-180" strokeWidth={1.75} />

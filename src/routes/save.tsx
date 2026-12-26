@@ -59,6 +59,9 @@ function Save() {
             <Link to="/chats" className={`${primaryButton} mt-8`}>
               {t.chats}
             </Link>
+            <Link to="/account" className="mt-4 block py-2 text-center text-sm text-muted-foreground">
+              {t.account}
+            </Link>
           </>
         ) : account === "none" ? (
           <>
