@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowUp, Check, Heart, Pencil, Search, X } from "lucide-react";
+import { ArrowUp, Check, Pencil, X } from "lucide-react";
 import { toast } from "sonner";
 import { ChatHeader } from "@/components/chat/ChatHeader";
 import { MessageActions } from "@/components/chat/MessageActions";
@@ -163,6 +163,8 @@ function ChatScreen() {
         seenAt={chat.peerSeenAt}
         now={now}
         reported={chat.reported}
+        shared={t.bothLove(name)}
+        findTo={favorite ? "/waiting" : "/pick"}
         onReport={() => {
           reportChat(chatId).then(
             () => toast(t.reportDone),
@@ -181,25 +183,10 @@ function ChatScreen() {
       />
 
       {account === "guest" ? (
-        <SaveNote className="mx-3 my-2" title={t.saveFriend} text={t.guestNote} />
+        <SaveNote className="mx-3 mb-2 mt-5" title={t.saveFriend} text={t.guestNote} />
       ) : null}
 
-      {/* What you share, and the way to another fan, always in reach. */}
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border/70 bg-card py-2 ps-4 pe-3">
-        <p className="flex min-w-0 items-center gap-2 text-[0.8125rem] font-medium text-muted-foreground">
-          <Heart aria-hidden="true" className="size-4 shrink-0 fill-rose text-rose" strokeWidth={1.75} />
-          <span className="truncate">{t.bothLove(name)}</span>
-        </p>
-        <Link
-          to={favorite ? "/waiting" : "/pick"}
-          className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-tint ps-3 pe-3.5 text-[0.8125rem] font-bold text-primary transition active:scale-[0.97] active:bg-accent"
-        >
-          <Search aria-hidden="true" className="size-4" strokeWidth={2} />
-          {t.findFan}
-        </Link>
-      </div>
-
-      <main className="flex-1 overflow-y-auto overscroll-contain bg-chat px-3 py-4">
+      <main className="flex-1 overflow-y-auto overscroll-contain bg-chat px-3 pb-4 pt-7">
         <MessageList messages={chat.messages} peerReadAt={chat.peerReadAt} typing={typing} onHold={setHeld} />
         <div ref={endRef} />
       </main>

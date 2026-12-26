@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Ban, ChevronRight, EllipsisVertical, Flag } from "lucide-react";
+import { Ban, ChevronRight, EllipsisVertical, Flag, Heart, Search } from "lucide-react";
 import { PeerStatus } from "@/components/chat/PeerStatus";
 import { Monogram } from "@/components/Monogram";
 import {
@@ -35,6 +35,8 @@ export function ChatHeader({
   seenAt,
   now,
   reported,
+  shared,
+  findTo,
   onReport,
   onBlock,
 }: {
@@ -44,6 +46,10 @@ export function ChatHeader({
   seenAt: number | null;
   now: number | null;
   reported: boolean;
+  /** What both fans love, shown on the badge under the picture. */
+  shared: string;
+  /** Where "find a fan" leads. */
+  findTo: "/waiting" | "/pick";
   onReport: () => void;
   onBlock: () => void;
 }) {
@@ -51,7 +57,7 @@ export function ChatHeader({
   const [asking, setAsking] = useState<"report" | "block" | null>(null);
 
   return (
-    <header className="z-10 flex items-center gap-1 border-b border-border/70 bg-card px-2 pb-2.5 pt-safe">
+    <header className="relative z-10 flex items-center gap-1 border-b border-border/70 bg-card px-2 pb-2.5 pt-safe">
       <Link to="/chats" aria-label={t.backToChats} className={ghostButton}>
         <ChevronRight className="size-6 ltr:rotate-180" strokeWidth={2} />
       </Link>
@@ -72,6 +78,15 @@ export function ChatHeader({
         )}
       </div>
 
+      <Link
+        to={findTo}
+        aria-label={t.findFan}
+        className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-tint px-3 text-[0.8125rem] font-bold text-primary transition active:scale-[0.97] active:bg-accent"
+      >
+        <Search aria-hidden="true" className="size-4" strokeWidth={2} />
+        <span className="max-[379px]:hidden">{t.findFan}</span>
+      </Link>
+
       <DropdownMenu dir={t.dir}>
         <DropdownMenuTrigger aria-label={t.more} className={ghostButton}>
           <EllipsisVertical className="size-5" strokeWidth={2} />
@@ -90,6 +105,12 @@ export function ChatHeader({
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+
+      {/* Hangs from under the picture, half over the messages. */}
+      <p className="absolute start-12 top-full flex h-6 max-w-[70%] -translate-y-1/3 items-center gap-1.5 rounded-full border border-border/70 bg-card ps-2 pe-2.5 text-[0.6875rem] font-medium text-secondary-foreground shadow-xs">
+        <Heart aria-hidden="true" className="size-3 shrink-0 fill-rose text-rose" strokeWidth={1.75} />
+        <span className="truncate">{shared}</span>
+      </p>
 
       <AlertDialog
         open={asking !== null}
